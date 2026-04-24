@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>プルーストクリーム2.0 — Banner Portfolio</title>
+<style>
+:root {
+  --bg: #f7f5f0; --card: #fff; --accent: #1a3a5c; --gold: #c9a55b;
+  --red: #d93839; --text: #222; --muted: #666; --border: #e5e0d6;
+}
+* { box-sizing: border-box; }
+body { font-family: 'Hiragino Sans','Yu Gothic',sans-serif; margin:0; background:var(--bg); color:var(--text); }
+#auth { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:999; }
+#auth form { background:var(--card); padding:40px 44px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.1); text-align:center; }
+#auth h1 { font-size:18px; margin:0 0 16px; color:var(--accent); }
+#auth input { padding:10px 14px; border:1px solid var(--border); border-radius:6px; width:220px; font-size:14px; }
+#auth button { margin-left:8px; padding:10px 20px; background:var(--accent); color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:700; }
+#auth .err { color:var(--red); font-size:12px; margin-top:10px; min-height:14px; }
+#app { display:none; }
+.topbar { position:sticky; top:0; background:var(--card); border-bottom:1px solid var(--border); padding:14px 24px; z-index:10; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.topbar .logo { font-weight:700; color:var(--accent); font-size:16px; }
+.topbar .count { color:var(--muted); font-size:13px; }
+.topbar select, .topbar input { padding:6px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; }
+.topbar button { padding:6px 12px; background:var(--accent); color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:12px; font-weight:700; }
+.topbar button.good { background:#2a8a3e; }
+.topbar button.bad { background:var(--red); }
+main { padding:20px 24px 60px; }
+.group-head { margin:24px 0 10px; padding:12px 14px; background:var(--card); border-left:4px solid var(--gold); border-radius:4px; }
+.group-head h2 { margin:0; font-size:14px; color:var(--accent); }
+.group-head .sub { font-size:12px; color:var(--muted); margin-top:2px; }
+.grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden; cursor:pointer; position:relative; transition:transform .15s; }
+.card:hover { transform:translateY(-2px); box-shadow:0 4px 16px rgba(0,0,0,.08); }
+.card img { width:100%; display:block; aspect-ratio:1/1; object-fit:cover; background:#eee; }
+.card .meta { padding:10px 12px; font-size:12px; }
+.card .id { color:var(--muted); font-weight:700; }
+.card .copy { color:var(--text); margin-top:4px; line-height:1.4; min-height:34px; }
+.card .tag { display:inline-block; background:#f0ebe0; color:var(--accent); font-size:10px; padding:2px 6px; border-radius:3px; margin-top:6px; }
+.card.good { border-color:#2a8a3e; box-shadow:inset 0 0 0 2px #2a8a3e; }
+.card.bad { border-color:var(--red); box-shadow:inset 0 0 0 2px var(--red); opacity:.7; }
+.card .rate { position:absolute; top:8px; right:8px; display:flex; gap:4px; opacity:0; transition:opacity .15s; }
+.card:hover .rate { opacity:1; }
+.card .rate button { width:28px; height:28px; border:none; border-radius:14px; font-size:14px; cursor:pointer; background:rgba(255,255,255,.9); }
+.card .rate .g { color:#2a8a3e; }
+.card .rate .b { color:var(--red); }
+/* Insta Preview Overlay */
+#preview { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; z-index:100; }
+#preview.on { display:flex; }
+#preview .ig { margin:auto; width:375px; max-height:90vh; background:#fff; border-radius:40px; padding:12px; border:12px solid #111; box-shadow:0 20px 60px rgba(0,0,0,.5); position:relative; overflow:hidden; }
+#preview .ig::before { content:''; position:absolute; top:18px; left:50%; transform:translateX(-50%); width:100px; height:28px; background:#111; border-radius:20px; z-index:2; }
+#preview .ig-top { display:flex; align-items:center; padding:12px 14px 10px; font-size:13px; }
+#preview .ig-avatar { width:32px; height:32px; border-radius:50%; background:var(--gold); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; margin-right:10px; }
+#preview .ig-name { font-weight:700; line-height:1.2; }
+#preview .ig-sponsored { font-size:11px; color:var(--muted); }
+#preview .ig img { width:100%; display:block; aspect-ratio:1/1; object-fit:cover; }
+#preview .ig-actions { padding:10px 14px 4px; display:flex; gap:16px; font-size:22px; }
+#preview .ig-likes { padding:0 14px; font-size:13px; font-weight:700; }
+#preview .ig-caption { padding:4px 14px 10px; font-size:13px; line-height:1.4; }
+#preview .ig-cta { margin:8px 14px 16px; background:var(--accent); color:#fff; text-align:center; padding:10px; border-radius:6px; font-weight:700; font-size:13px; }
+#preview .side { margin:auto 0 auto 24px; background:var(--card); padding:20px 24px; border-radius:10px; width:340px; max-height:90vh; overflow:auto; }
+#preview .side h3 { margin:0 0 8px; font-size:14px; color:var(--accent); }
+#preview .side .row { margin:10px 0; font-size:12px; }
+#preview .side .row b { color:var(--muted); font-weight:700; }
+#preview .side .row .v { margin-top:2px; }
+#preview .side .rate { display:flex; gap:8px; margin-top:16px; }
+#preview .side .rate button { flex:1; padding:10px; border:none; border-radius:6px; font-weight:700; cursor:pointer; color:#fff; }
+#preview .side .rate .g { background:#2a8a3e; }
+#preview .side .rate .b { background:var(--red); }
+#preview .side .rate .r { background:#888; }
+#preview .nav { position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:22px; background:rgba(255,255,255,.2); border:none; color:#fff; font-size:24px; cursor:pointer; }
+#preview .nav.prev { left:24px; }
+#preview .nav.next { right:24px; }
+#preview .close { position:absolute; top:24px; right:24px; width:40px; height:40px; border-radius:20px; background:rgba(255,255,255,.2); border:none; color:#fff; font-size:20px; cursor:pointer; }
+@media (max-width:900px) {
+  .grid { grid-template-columns:repeat(2,1fr); }
+  #preview { flex-direction:column; padding:10px; }
+  #preview .side { margin:10px 0 0; width:auto; max-height:40vh; }
+}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <form id="authform">
+    <h1>🔒 プルーストクリーム2.0 Portfolio</h1>
+    <input type="password" id="pwd" placeholder="パスワード" autocomplete="off">
+    <button type="submit">開く</button>
+    <div class="err" id="autherr"></div>
+  </form>
+</div>
+
+<div id="app">
+  <header class="topbar">
+    <div class="logo">プルーストクリーム2.0 — Banner Portfolio</div>
+    <div class="count" id="count"></div>
+    <input type="search" id="search" placeholder="検索: コピー/N1/パターン">
+    <select id="sort">
+      <option value="order">順序: 生成順</option>
+      <option value="concept">コンセプト順</option>
+      <option value="random">ランダム</option>
+      <option value="good">GOOD優先</option>
+      <option value="unrated">未評価優先</option>
+    </select>
+    <select id="filter">
+      <option value="all">すべて表示</option>
+      <option value="A">A: 潜在層（産後ママ）</option>
+      <option value="B">B: 課題認知層（OL）</option>
+      <option value="C">C: 解決策認知層（重度）</option>
+      <option value="D">D: 商品認知層（比較派）</option>
+      <option value="good">GOOD Only</option>
+      <option value="bad">BAD Only</option>
+      <option value="unrated">未評価のみ</option>
+    </select>
+    <button class="good" onclick="exportGood()">📋 GOOD List コピー</button>
+  </header>
+  <main id="main"></main>
+</div>
+
+<div id="preview">
+  <button class="close" onclick="closePreview()">✕</button>
+  <button class="nav prev" onclick="nav(-1)">‹</button>
+  <div class="ig" id="ig"></div>
+  <button class="nav next" onclick="nav(1)">›</button>
+  <div class="side" id="side"></div>
+</div>
+
+<script>
+const PASS_HASH = "67e6ad59";
+const STORAGE_KEY = "proust_cream_2_ratings";
+const DATA = [{"id": "A1", "thumb": "img/thumb/A1.jpg", "full": "img/full/A1.jpg", "group": "Concept-A", "version": "v1", "concept": "体質じゃなくて、菌のせい", "conceptId": "A", "conceptLayer": "潜在層", "copy": "産後、なんか汗っぽくなった？それ、体質じゃないかも", "hookType": "共感導入", "pattern": "共感導入", "patternLabel": "共感導入", "n1": "佐藤 美和 (34歳・育休中（元アパレル販売員・復職予定あり）)", "n1Layer": "潜在層", "primaryText": "産後、なんか汗っぽくなった？それ、体質じゃないかも\n\n体質じゃなくて、菌のせい\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "産後、なんか汗っぽくなった？それ、体質じゃないかも", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "A2", "thumb": "img/thumb/A2.jpg", "full": "img/full/A2.jpg", "group": "Concept-A", "version": "v1", "concept": "体質じゃなくて、菌のせい", "conceptId": "A", "conceptLayer": "潜在層", "copy": "市販の制汗剤が夕方効かない理由、知ってました？", "hookType": "新認知（パラダイムシフト）", "pattern": "新認知（パラダイムシフト）", "patternLabel": "新認知（パラダイムシフト）", "n1": "佐藤 美和 (34歳・育休中（元アパレル販売員・復職予定あり）)", "n1Layer": "潜在層", "primaryText": "市販の制汗剤が夕方効かない理由、知ってました？\n\n体質じゃなくて、菌のせい\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "市販の制汗剤が夕方効かない理由、知ってました？", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "A3", "thumb": "img/thumb/A3.jpg", "full": "img/full/A3.jpg", "group": "Concept-A", "version": "v1", "concept": "体質じゃなくて、菌のせい", "conceptId": "A", "conceptLayer": "潜在層", "copy": "定期縛りやめました。初回210円（税込）・回数縛りなしで試せる医薬部外品", "hookType": "ペイン解消（試しやすさ）", "pattern": "ペイン解消（試しやすさ）", "patternLabel": "ペイン解消（試しやすさ）", "n1": "佐藤 美和 (34歳・育休中（元アパレル販売員・復職予定あり）)", "n1Layer": "潜在層", "primaryText": "定期縛りやめました。初回210円（税込）・回数縛りなしで試せる医薬部外品\n\n体質じゃなくて、菌のせい\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "定期縛りやめました。初回210円（税込）・回数縛りなしで試せる医薬部外品", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "A4", "thumb": "img/thumb/A4.jpg", "full": "img/full/A4.jpg", "group": "Concept-A", "version": "v1", "concept": "体質じゃなくて、菌のせい", "conceptId": "A", "conceptLayer": "潜在層", "copy": "抱っこ紐を外す瞬間、もうためらわなくていい", "hookType": "解放", "pattern": "解放", "patternLabel": "解放", "n1": "佐藤 美和 (34歳・育休中（元アパレル販売員・復職予定あり）)", "n1Layer": "潜在層", "primaryText": "抱っこ紐を外す瞬間、もうためらわなくていい\n\n体質じゃなくて、菌のせい\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "抱っこ紐を外す瞬間、もうためらわなくていい", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "B1", "thumb": "img/thumb/B1.jpg", "full": "img/full/B1.jpg", "group": "Concept-B", "version": "v1", "concept": "", "conceptId": "B", "conceptLayer": "課題認知層", "copy": "", "hookType": "", "pattern": "", "patternLabel": "Hook-1", "n1": "佐伯 麻衣（さえき まい） (38歳・中堅商社のマーケティング課・係長。デスクは島型配置で隣席との距離は約90cm。週2回の対面会議あり。)", "n1Layer": "課題認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "B2", "thumb": "img/thumb/B2.jpg", "full": "img/full/B2.jpg", "group": "Concept-B", "version": "v1", "concept": "", "conceptId": "B", "conceptLayer": "課題認知層", "copy": "", "hookType": "", "pattern": "", "patternLabel": "Hook-2", "n1": "佐伯 麻衣（さえき まい） (38歳・中堅商社のマーケティング課・係長。デスクは島型配置で隣席との距離は約90cm。週2回の対面会議あり。)", "n1Layer": "課題認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "B3", "thumb": "img/thumb/B3.jpg", "full": "img/full/B3.jpg", "group": "Concept-B", "version": "v1", "concept": "", "conceptId": "B", "conceptLayer": "課題認知層", "copy": "", "hookType": "", "pattern": "", "patternLabel": "Hook-3", "n1": "佐伯 麻衣（さえき まい） (38歳・中堅商社のマーケティング課・係長。デスクは島型配置で隣席との距離は約90cm。週2回の対面会議あり。)", "n1Layer": "課題認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "B4", "thumb": "img/thumb/B4.jpg", "full": "img/full/B4.jpg", "group": "Concept-B", "version": "v1", "concept": "", "conceptId": "B", "conceptLayer": "課題認知層", "copy": "", "hookType": "", "pattern": "", "patternLabel": "Hook-4", "n1": "佐伯 麻衣（さえき まい） (38歳・中堅商社のマーケティング課・係長。デスクは島型配置で隣席との距離は約90cm。週2回の対面会議あり。)", "n1Layer": "課題認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "C1", "thumb": "img/thumb/C1.jpg", "full": "img/full/C1.jpg", "group": "Concept-C", "version": "v1", "concept": "", "conceptId": "C", "conceptLayer": "解決策認知層", "copy": "", "hookType": "共感（学習性無力感に寄り添う）", "pattern": "共感（学習性無力感に寄り添う）", "patternLabel": "共感（学習性無力感に寄り添う）", "n1": "上田 美知代（うえだ みちよ） (49歳・総合病院の医療事務（正社員・窓口業務15年目）)", "n1Layer": "解決策認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "C2", "thumb": "img/thumb/C2.jpg", "full": "img/full/C2.jpg", "group": "Concept-C", "version": "v1", "concept": "", "conceptId": "C", "conceptLayer": "解決策認知層", "copy": "", "hookType": "権威（医師共同開発の医療文脈接続）", "pattern": "権威（医師共同開発の医療文脈接続）", "patternLabel": "権威（医師共同開発の医療文脈接続）", "n1": "上田 美知代（うえだ みちよ） (49歳・総合病院の医療事務（正社員・窓口業務15年目）)", "n1Layer": "解決策認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "C3", "thumb": "img/thumb/C3.jpg", "full": "img/full/C3.jpg", "group": "Concept-C", "version": "v1", "concept": "", "conceptId": "C", "conceptLayer": "解決策認知層", "copy": "", "hookType": "証拠スタック（定量的権威性の畳みかけ）", "pattern": "証拠スタック（定量的権威性の畳みかけ）", "patternLabel": "証拠スタック（定量的権威性の畳みかけ）", "n1": "上田 美知代（うえだ みちよ） (49歳・総合病院の医療事務（正社員・窓口業務15年目）)", "n1Layer": "解決策認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "C4", "thumb": "img/thumb/C4.jpg", "full": "img/full/C4.jpg", "group": "Concept-C", "version": "v1", "concept": "", "conceptId": "C", "conceptLayer": "解決策認知層", "copy": "", "hookType": "解放（長い戦いの終止符・静かなトーン）", "pattern": "解放（長い戦いの終止符・静かなトーン）", "patternLabel": "解放（長い戦いの終止符・静かなトーン）", "n1": "上田 美知代（うえだ みちよ） (49歳・総合病院の医療事務（正社員・窓口業務15年目）)", "n1Layer": "解決策認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "D1", "thumb": "img/thumb/D1.jpg", "full": "img/full/D1.jpg", "group": "Concept-D", "version": "v1", "concept": "", "conceptId": "D", "conceptLayer": "商品認知層", "copy": "", "hookType": "", "pattern": "", "patternLabel": "Hook-1", "n1": "高橋 理恵 (42歳・医療機器メーカーの品質管理マネージャー（正社員・管理職）)", "n1Layer": "商品認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "D2", "thumb": "img/thumb/D2.jpg", "full": "img/full/D2.jpg", "group": "Concept-D", "version": "v1", "concept": "", "conceptId": "D", "conceptLayer": "商品認知層", "copy": "", "hookType": "", "pattern": "", "patternLabel": "Hook-2", "n1": "高橋 理恵 (42歳・医療機器メーカーの品質管理マネージャー（正社員・管理職）)", "n1Layer": "商品認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "D3", "thumb": "img/thumb/D3.jpg", "full": "img/full/D3.jpg", "group": "Concept-D", "version": "v1", "concept": "", "conceptId": "D", "conceptLayer": "商品認知層", "copy": "", "hookType": "", "pattern": "", "patternLabel": "Hook-3", "n1": "高橋 理恵 (42歳・医療機器メーカーの品質管理マネージャー（正社員・管理職）)", "n1Layer": "商品認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}, {"id": "D4", "thumb": "img/thumb/D4.jpg", "full": "img/full/D4.jpg", "group": "Concept-D", "version": "v1", "concept": "", "conceptId": "D", "conceptLayer": "商品認知層", "copy": "", "hookType": "", "pattern": "", "patternLabel": "Hook-4", "n1": "高橋 理恵 (42歳・医療機器メーカーの品質管理マネージャー（正社員・管理職）)", "n1Layer": "商品認知層", "primaryText": "\n\n(ステートメント未定義)\n\n▼今なら定期初回210円（税込）\n▼定期回数縛りなし・いつでも解約OK\n▼医薬部外品・ワキガ治療医共同開発", "headline": "(ステートメント未定義)", "description": "定期初回210円（税込）・回数縛りなし", "landingUrl": "https://shop.rmh.co.jp/lp?u=lva-t_proust2_v11s_fb"}];
+
+function simpleHash(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = ((h << 5) - h) + s.charCodeAt(i);
+    h |= 0;
+  }
+  return Math.abs(h).toString(16).slice(0, 12);
+}
+
+// Auth
+document.getElementById('authform').addEventListener('submit', e => {
+  e.preventDefault();
+  const p = document.getElementById('pwd').value;
+  if (simpleHash(p) === PASS_HASH) {
+    sessionStorage.setItem('auth', '1');
+    showApp();
+  } else {
+    document.getElementById('autherr').textContent = 'パスワードが違います';
+  }
+});
+if (sessionStorage.getItem('auth') === '1') showApp();
+
+function showApp() {
+  document.getElementById('auth').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  render();
+}
+
+// Ratings
+function getRatings() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function setRating(id, r) {
+  const rs = getRatings();
+  if (r === null) delete rs[id]; else rs[id] = r;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(rs));
+  render();
+  if (currentIdx >= 0) updateSide();
+}
+
+// Render
+let currentIdx = -1;
+function render() {
+  const ratings = getRatings();
+  const q = document.getElementById('search').value.toLowerCase();
+  const sort = document.getElementById('sort').value;
+  const filter = document.getElementById('filter').value;
+
+  let items = [...DATA];
+  items.forEach((it, i) => it._idx = i);
+
+  // Filter
+  if (filter === 'good') items = items.filter(it => ratings[it.id] === 'good');
+  else if (filter === 'bad') items = items.filter(it => ratings[it.id] === 'bad');
+  else if (filter === 'unrated') items = items.filter(it => !ratings[it.id]);
+  else if (['A','B','C','D'].includes(filter)) items = items.filter(it => it.conceptId === filter);
+
+  // Search
+  if (q) items = items.filter(it => (it.copy+' '+it.n1+' '+it.pattern+' '+it.concept).toLowerCase().includes(q));
+
+  // Sort
+  if (sort === 'concept') items.sort((a,b) => (a.conceptId+a.id).localeCompare(b.conceptId+b.id));
+  else if (sort === 'random') items.sort(() => Math.random() - 0.5);
+  else if (sort === 'good') items.sort((a,b) => {
+    const ra = ratings[a.id] === 'good' ? 0 : 1;
+    const rb = ratings[b.id] === 'good' ? 0 : 1;
+    return ra - rb;
+  });
+  else if (sort === 'unrated') items.sort((a,b) => {
+    const ra = ratings[a.id] ? 1 : 0;
+    const rb = ratings[b.id] ? 1 : 0;
+    return ra - rb;
+  });
+
+  // Count
+  const good = Object.values(ratings).filter(r => r === 'good').length;
+  const bad = Object.values(ratings).filter(r => r === 'bad').length;
+  document.getElementById('count').textContent =
+    `${items.length} / ${DATA.length} 件 — GOOD: ${good} / BAD: ${bad} / 未評価: ${DATA.length-good-bad}`;
+
+  // Group by conceptId
+  const groups = {};
+  items.forEach(it => {
+    (groups[it.conceptId] = groups[it.conceptId] || []).push(it);
+  });
+
+  const conceptMeta = {
+    A: { label: 'A: 潜在層（産後ママ）', stmt: '体質じゃなくて、菌のせい' },
+    B: { label: 'B: 課題認知層（OL）', stmt: '我慢、やめました' },
+    C: { label: 'C: 解決策認知層（重度・長年悩み）', stmt: '手術の前の最後の道' },
+    D: { label: 'D: 商品認知層（比較派）', stmt: '縛りなしで決着' },
+  };
+
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  for (const cid of ['A','B','C','D']) {
+    if (!groups[cid]) continue;
+    const head = document.createElement('div');
+    head.className = 'group-head';
+    head.innerHTML = `<h2>${conceptMeta[cid]?.label || cid}</h2><div class="sub">${conceptMeta[cid]?.stmt || ''}</div>`;
+    main.appendChild(head);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    groups[cid].forEach(it => {
+      const r = ratings[it.id];
+      const card = document.createElement('div');
+      card.className = 'card ' + (r || '');
+      card.innerHTML = `
+        <img src="${it.thumb}" loading="lazy" alt="${it.id}">
+        <div class="rate">
+          <button class="g" onclick="event.stopPropagation();setRating('${it.id}','good')">👍</button>
+          <button class="b" onclick="event.stopPropagation();setRating('${it.id}','bad')">👎</button>
+        </div>
+        <div class="meta">
+          <div class="id">${it.id}</div>
+          <div class="copy">${escapeHtml(it.copy)}</div>
+          <span class="tag">${escapeHtml(it.pattern || '')}</span>
+        </div>`;
+      card.addEventListener('click', () => openPreview(it._idx));
+      grid.appendChild(card);
+    });
+    main.appendChild(grid);
+  }
+}
+
+function escapeHtml(s) {
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+// Preview
+function openPreview(idx) {
+  currentIdx = idx;
+  const it = DATA[idx];
+  document.getElementById('ig').innerHTML = `
+    <div class="ig-top">
+      <div class="ig-avatar">P</div>
+      <div>
+        <div class="ig-name">proust_cream_official</div>
+        <div class="ig-sponsored">Sponsored</div>
+      </div>
+    </div>
+    <img src="${it.full}" alt="${it.id}">
+    <div class="ig-actions">♡ 💬 ✈️ <span style="margin-left:auto">🔖</span></div>
+    <div class="ig-likes">1,234 likes</div>
+    <div class="ig-caption"><b>proust_cream_official</b> ${escapeHtml(it.primaryText || '')}</div>
+    <div class="ig-cta">詳しくはこちら →</div>`;
+  updateSide();
+  document.getElementById('preview').classList.add('on');
+}
+
+function updateSide() {
+  const it = DATA[currentIdx];
+  const ratings = getRatings();
+  const r = ratings[it.id];
+  document.getElementById('side').innerHTML = `
+    <h3>${it.id} / ${it.conceptId}</h3>
+    <div class="row"><b>コンセプト</b><div class="v">${escapeHtml(it.concept)}</div></div>
+    <div class="row"><b>層</b><div class="v">${escapeHtml(it.conceptLayer || it.n1Layer || '')}</div></div>
+    <div class="row"><b>N1</b><div class="v">${escapeHtml(it.n1 || '')}</div></div>
+    <div class="row"><b>フック</b><div class="v">${escapeHtml(it.pattern || '')}</div></div>
+    <div class="row"><b>コピー</b><div class="v">${escapeHtml(it.copy)}</div></div>
+    <div class="row"><b>見出し</b><div class="v">${escapeHtml(it.headline)}</div></div>
+    <div class="row"><b>説明</b><div class="v">${escapeHtml(it.description)}</div></div>
+    <div class="row"><b>評価</b><div class="v">${r || '未評価'}</div></div>
+    <div class="rate">
+      <button class="g" onclick="setRating('${it.id}','good')">👍 GOOD</button>
+      <button class="b" onclick="setRating('${it.id}','bad')">👎 BAD</button>
+      <button class="r" onclick="setRating('${it.id}',null)">↺ Reset</button>
+    </div>
+    <div style="margin-top:12px"><a href="${it.full}" download>📥 DL</a></div>`;
+}
+
+function closePreview() {
+  document.getElementById('preview').classList.remove('on');
+  currentIdx = -1;
+}
+function nav(d) {
+  const n = DATA.length;
+  currentIdx = (currentIdx + d + n) % n;
+  openPreview(currentIdx);
+}
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('preview').classList.contains('on')) return;
+  if (e.key === 'ArrowLeft') nav(-1);
+  else if (e.key === 'ArrowRight') nav(1);
+  else if (e.key === 'Escape') closePreview();
+  else if (e.key === 'g' || e.key === 'G') setRating(DATA[currentIdx].id, 'good');
+  else if (e.key === 'b' || e.key === 'B') setRating(DATA[currentIdx].id, 'bad');
+  else if (e.key === 'r' || e.key === 'R') setRating(DATA[currentIdx].id, null);
+});
+
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('sort').addEventListener('change', render);
+document.getElementById('filter').addEventListener('change', render);
+
+function exportGood() {
+  const ratings = getRatings();
+  const goods = DATA.filter(it => ratings[it.id] === 'good');
+  const tsv = ['ID\tConcept\tLayer\tCopy\tPattern'].concat(
+    goods.map(it => [it.id, it.concept, it.conceptLayer, it.copy, it.pattern].join('\t'))
+  ).join('\n');
+  navigator.clipboard.writeText(tsv);
+  alert(`${goods.length} 件の GOOD をクリップボードにコピーしました`);
+}
+</script>
+
+</body></html>

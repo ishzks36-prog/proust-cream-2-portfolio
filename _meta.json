@@ -1,0 +1,25 @@
+{
+  "brand": "プルーストクリーム2.0",
+  "repo_name": "proust-cream-2-portfolio",
+  "password": "yLN0btYPlrk",
+  "password_hash": "67e6ad59",
+  "ig_account": "proust_cream_official",
+  "concepts": {
+    "A": {
+      "statement": "体質じゃなくて、菌のせい",
+      "layer": "潜在層"
+    },
+    "B": {
+      "statement": "",
+      "layer": "課題認知層"
+    },
+    "C": {
+      "statement": "",
+      "layer": "解決策認知層"
+    },
+    "D": {
+      "statement": "",
+      "layer": "商品認知層"
+    }
+  }
+}
